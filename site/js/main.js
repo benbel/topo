@@ -74,6 +74,8 @@ const formatArea = (squareMetres) => (
   : (squareMetres / 10000).toFixed(1) + " ha"
   )
 
+const loadingProgress = (done, total) => setStatus("Loading elevation " + done + " / " + total + "…")
+
 const percent = (part, whole) => (100 * part / whole).toFixed(1) + "%"
 
 const showImage = (image) => {
@@ -124,7 +126,7 @@ const computePoint = async (latLng) => {
   L.marker(latLng).addTo(state.results)
   L.circle(latLng, { radius: settings.radius, color: "#333", weight: 1, fill: false }).addTo(state.results)
   setStatus("Loading elevation…")
-  const elevation = await loadElevation(grid, settings.surface)
+  const elevation = await loadElevation(grid, settings.surface, loadingProgress)
   const cell = cellOf(grid, center)
   const index = cell.row * grid.width + cell.col
   const scene = (
@@ -210,7 +212,7 @@ const computeBest = async () => {
     }
   state.results.clearLayers()
   setStatus("Loading elevation…")
-  const elevation = await loadElevation(grid, settings.surface)
+  const elevation = await loadElevation(grid, settings.surface, loadingProgress)
   const scene = sceneOf(grid, elevation, elevation.top, settings.target, Infinity)
   const origins = candidates.map((candidate) => ({
     col: candidate.cell.col,
