@@ -2,7 +2,7 @@
 
 Static line-of-sight tool on IGN data, for mainland France.
 
-- Base layers: IGN map and map HD, aerial and infrared photos, HD relief, LiDAR HD terrain and surface relief; overlays for relief shading, contour lines, drone restrictions and an MGRS grid.
+- Base layers: IGN map and map HD, aerial and infrared photos, HD relief, LiDAR HD terrain and surface relief; overlays for relief shading, contour lines and an MGRS grid.
 - What does a point see: viewshed from an observer standing on the ground, with hidden ground tinted and optional colouring by distance.
 - Where is a point seen from: reverse viewshed, observers standing on the ground anywhere around.
 - Several points: combined coverage, optionally coloured by how many points see each place.

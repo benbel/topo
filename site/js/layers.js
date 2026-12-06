@@ -63,10 +63,4 @@ export const overlayLayers = () => ({
     minZoom: 6,
     maxZoom: 18,
     }),
-  "Drone restrictions": ignLayer({
-    layer: "TRANSPORTS.DRONES.RESTRICTIONS",
-    minZoom: 3,
-    maxZoom: 15,
-    opacity: 0.7,
-    }),
   })
