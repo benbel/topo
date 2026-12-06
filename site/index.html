@@ -13,6 +13,7 @@
     <fieldset>
       <label><input type="radio" name="mode" value="sees" checked> What does a point see</label>
       <label><input type="radio" name="mode" value="seen"> Where is a point seen from</label>
+      <label><input type="radio" name="mode" value="profile"> Profile between two points</label>
       <label><input type="radio" name="mode" value="best"> Best spot in B to see A</label>
     </fieldset>
     <label class="check"><input type="checkbox" id="surface"> Buildings and trees</label>
@@ -20,11 +21,27 @@
     <label>Target height (m) <input id="target" type="number" value="0" step="0.5" min="0"></label>
     <div id="point-settings">
       <label>Radius (m) <input id="radius" type="number" value="5000" step="500" min="100"></label>
+      <label class="check"><input type="checkbox" id="several"> Several points</label>
+      <label>Colour
+        <select id="colouring">
+          <option value="plain">visible</option>
+          <option value="distance">by distance</option>
+          <option value="count">by number of points</option>
+        </select>
+      </label>
+    </div>
+    <div id="cell-settings">
       <label>Cell size (m) <input id="cell" type="number" value="5" step="1" min="1"></label>
     </div>
     <div id="zone-settings" hidden>
       <label>Cell size (m) <input id="zone-cell" type="number" value="10" step="1" min="1"></label>
       <label>Candidates in B <input id="candidates" type="number" value="300" step="50" min="1"></label>
+      <label>Score
+        <select id="weighting">
+          <option value="area">visible area</option>
+          <option value="near">closer counts more</option>
+        </select>
+      </label>
       <div class="row">
         <button id="draw-a" class="zone-a">Draw A</button>
         <button id="draw-b" class="zone-b">Draw B</button>
@@ -37,9 +54,15 @@
     </div>
     <div class="row">
       <button id="clear">Clear</button>
-      <span id="cursor"></span>
+      <button id="screenshot">Screenshot</button>
     </div>
+    <div id="cursor"></div>
+    <div id="legend"></div>
     <p id="status"></p>
+  </div>
+  <div id="chart" hidden>
+    <button id="chart-close">×</button>
+    <div id="chart-body"></div>
   </div>
   <script src="vendor/leaflet/leaflet.js"></script>
   <script type="module" src="js/main.js"></script>

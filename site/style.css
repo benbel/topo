@@ -40,8 +40,13 @@ body {
   gap: 6px;
   }
 
-#panel input[type="number"] {
+#panel input[type="number"],
+#panel select {
   width: 70px;
+  }
+
+#panel select {
+  width: 130px;
   }
 
 #panel .row {
@@ -57,8 +62,82 @@ body {
   }
 
 #cursor {
+  margin-top: 6px;
+  min-height: 1.2em;
   color: #555;
   font-family: ui-monospace, monospace;
+  }
+
+#legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 10px;
+  margin-top: 6px;
+  }
+
+#legend span {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  }
+
+#legend i {
+  display: inline-block;
+  width: 12px;
+  height: 12px;
+  border: 1px solid rgba(0, 0, 0, 0.2);
+  }
+
+#chart {
+  position: absolute;
+  left: 50%;
+  bottom: 24px;
+  z-index: 1000;
+  width: min(900px, calc(100% - 320px));
+  transform: translateX(-30%);
+  padding: 6px 8px 4px;
+  background: rgba(255, 255, 255, 0.95);
+  border-radius: 6px;
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.3);
+  }
+
+#chart[hidden] {
+  display: none;
+  }
+
+#chart-body svg {
+  display: block;
+  width: 100%;
+  height: 170px;
+  }
+
+#chart-close {
+  position: absolute;
+  top: 4px;
+  right: 6px;
+  border: none;
+  background: none;
+  font-size: 16px;
+  cursor: pointer;
+  }
+
+.map-label {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font: 11px system-ui, sans-serif;
+  color: #0f172a;
+  background: rgba(255, 255, 255, 0.85);
+  border-radius: 3px;
+  }
+
+.map-label.rank {
+  font: bold 12px system-ui, sans-serif;
+  color: #ffffff;
+  background: #b91c1c;
+  border: 2px solid #ffffff;
+  border-radius: 50%;
+  cursor: pointer;
   }
 
 #status {

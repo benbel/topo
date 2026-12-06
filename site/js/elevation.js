@@ -11,6 +11,8 @@ const layers = {
   }
 
 const cache = new Map()
+const resolved = new Map()
+const spans = new Set()
 
 const tileUrl = (layer, tile) => service + new URLSearchParams({
   SERVICE: "WMS",
@@ -34,18 +36,52 @@ const downloadTile = async (layer, tile) => {
   return new Float32Array(buffer)
   }
 
+const keyOf = (layer, span, tx, ty) => [layer, span, tx, ty].join("/")
+
+const remember = (key, values) => {
+  resolved.set(key, values)
+  return values
+  }
+
 const cachedTile = (layer, tile) => {
-  const key = [layer, tile.span, tile.tx, tile.ty].join("/")
+  const key = keyOf(layer, tile.span, tile.tx, tile.ty)
   if (!cache.has(key)) {
-    cache.set(key, downloadTile(layer, tile).catch((error) => {
+    spans.add(tile.span)
+    cache.set(key, downloadTile(layer, tile).then((values) => remember(key, values)).catch((error) => {
       cache.delete(key)
       throw error
       }))
     }
   if (cache.size > cacheLimit) {
-    cache.delete(cache.keys().next().value)
+    const oldest = cache.keys().next().value
+    cache.delete(oldest)
+    resolved.delete(oldest)
     }
   return cache.get(key)
+  }
+
+const valueIn = (span, point) => {
+  const tx = Math.floor(point.x / span)
+  const ty = Math.floor(point.y / span)
+  const values = resolved.get(keyOf(layers.ground, span, tx, ty))
+  if (values === undefined) {
+    return null
+    }
+  const cell = span / tileSize
+  const col = Math.floor((point.x - tx * span) / cell)
+  const row = Math.floor((ty * span + span - point.y) / cell)
+  const value = values[row * tileSize + col]
+  return value < noData ? null : value
+  }
+
+export const elevationAt = (point) => {
+  const found = (
+    Array.from(spans)
+    .sort((a, b) => a - b)
+    .map((span) => valueIn(span, point))
+    .filter((value) => value !== null)
+    )
+  return found.length === 0 ? null : found[0]
   }
 
 const tilesFor = (grid) => {
@@ -109,11 +145,12 @@ export const loadElevation = async (grid, withSurface, onProgress) => {
   const ground = loadLayer(layers.ground, grid, tiles)
   const surface = withSurface ? loadLayer(layers.surface, grid, tiles) : { values: null, tasks: [] }
   await runPool([...ground.tasks, ...surface.tasks], onProgress)
+  const missing = ground.values.map((value) => (value < noData ? 1 : 0))
   const filledGround = ground.values.map((value) => (value < noData ? 0 : value))
   const top = (
     withSurface
     ? surface.values.map((value, index) => (value < noData ? filledGround[index] : value))
     : filledGround
     )
-  return { ground: filledGround, top }
+  return { ground: filledGround, top, missing: Uint8Array.from(missing) }
   }

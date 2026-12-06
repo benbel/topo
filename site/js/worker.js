@@ -1,29 +1,30 @@
-import { viewshed, countVisible } from "./viewshed.js"
+import { countVisible } from "./viewshed.js"
+import { coverage, withinReach, classify, summarize, weights } from "./coverage.js"
 import { reproject } from "./render.js"
 
-const runViewshed = (job) => {
-  const visible = (
-    viewshed(job.scene, job.origin)
-    .map((value, index) => (job.mask === null ? value : value * job.mask[index]))
-    )
-  const count = visible.reduce((sum, value) => sum + value, 0)
-  const image = reproject(job.grid, visible, job.color)
-  postMessage({ kind: "done", count, image }, [image.pixels.buffer])
+const runCoverage = (job) => {
+  const result = coverage(job.scene, job.origins)
+  const area = job.area === null ? withinReach(job.scene, job.origins) : job.area
+  const classes = classify(result, area, job.colouring)
+  const totals = summarize(result, area, job.origins.length)
+  const image = reproject(job.grid, classes, job.palette)
+  postMessage({ kind: "done", totals, image }, [image.pixels.buffer])
   }
 
 const runBest = (job) => {
   const stamp = new Int32Array(job.scene.width * job.scene.height)
-  const counts = job.candidates.map((candidate, index) => {
+  const weight = weights[job.weighting]
+  const results = job.candidates.map((candidate, index) => {
     if (index % 10 === 0) {
       postMessage({ kind: "progress", done: index, total: job.candidates.length })
       }
-    return countVisible(job.scene, candidate, job.mask, job.rect, stamp, index + 1)
+    return countVisible(job.scene, candidate, job.mask, job.rect, stamp, index + 1, weight)
     })
-  postMessage({ kind: "done", counts })
+  postMessage({ kind: "done", results })
   }
 
 const jobs = {
-  viewshed: runViewshed,
+  coverage: runCoverage,
   best: runBest,
   }
 

@@ -1,6 +1,6 @@
 const refraction = 0.13
 const earthRadius = 6371000
-const curvature = (1 - refraction) / (2 * earthRadius)
+export const curvature = (1 - refraction) / (2 * earthRadius)
 
 const range = (first, last) => Array.from(
   { length: Math.max(0, last - first + 1) },
@@ -14,7 +14,7 @@ export const perimeter = (rect) => [
   ...range(rect.r0 + 1, rect.r1 - 1).map((row) => ({ col: rect.c1, row })),
   ]
 
-const sample = (values, width, height, col, row) => {
+export const sample = (values, width, height, col, row) => {
   const c0 = Math.floor(col)
   const r0 = Math.floor(row)
   const c1 = Math.min(c0 + 1, width - 1)
@@ -82,15 +82,18 @@ export const viewshed = (scene, origin) => {
   return visible
   }
 
-export const countVisible = (scene, origin, mask, rect, stamp, id) => {
+export const countVisible = (scene, origin, mask, rect, stamp, id, weight) => {
   const start = origin.row * scene.width + origin.col
-  let count = mask[start]
+  const total = { count: mask[start], score: mask[start] * weight(0) }
   stamp[start] = id
   sweep(scene, origin, enclose(rect, origin), (index) => {
     if (mask[index] === 1 && stamp[index] !== id) {
+      const col = index % scene.width
+      const row = Math.floor(index / scene.width)
       stamp[index] = id
-      count += 1
+      total.count += 1
+      total.score += weight(scene.cell * Math.hypot(col - origin.col, row - origin.row))
       }
     })
-  return count
+  return total
   }

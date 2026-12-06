@@ -8,7 +8,7 @@ const corners = (grid) => [
   { x: grid.xmax, y: grid.ymax },
   ]
 
-export const reproject = (grid, values, color) => {
+export const reproject = (grid, values, palette) => {
   const latLngs = corners(grid).map(fromLambert)
   const mercator = boundsOf(latLngs.map(toMercator))
   const middle = (latLngs[0].lat + latLngs[3].lat) / 2
@@ -23,8 +23,8 @@ export const reproject = (grid, values, color) => {
         y: mercator.ymax - (row + 0.5) * step,
         }
       const cell = cellOf(grid, toLambert(fromMercator(point)))
-      if (insideGrid(grid, cell) && values[cell.row * grid.width + cell.col] === 1) {
-        pixels.set(color, (row * width + col) * 4)
+      if (insideGrid(grid, cell)) {
+        pixels.set(palette[values[cell.row * grid.width + cell.col]], (row * width + col) * 4)
         }
       }
     }
