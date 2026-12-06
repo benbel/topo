@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Topo — line of sight</title>
+  <link rel="stylesheet" href="vendor/leaflet/leaflet.css">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <div id="map"></div>
+  <div id="panel">
+    <fieldset>
+      <label><input type="radio" name="mode" value="sees" checked> What does a point see</label>
+      <label><input type="radio" name="mode" value="seen"> Where is a point seen from</label>
+      <label><input type="radio" name="mode" value="best"> Best spot in B to see A</label>
+    </fieldset>
+    <label class="check"><input type="checkbox" id="surface"> Buildings and trees</label>
+    <label>Observer height (m) <input id="observer" type="number" value="2" step="0.5" min="0"></label>
+    <label>Target height (m) <input id="target" type="number" value="0" step="0.5" min="0"></label>
+    <div id="point-settings">
+      <label>Radius (m) <input id="radius" type="number" value="5000" step="500" min="100"></label>
+      <label>Cell size (m) <input id="cell" type="number" value="5" step="1" min="1"></label>
+    </div>
+    <div id="zone-settings" hidden>
+      <label>Cell size (m) <input id="zone-cell" type="number" value="10" step="1" min="1"></label>
+      <label>Candidates in B <input id="candidates" type="number" value="300" step="50" min="1"></label>
+      <div class="row">
+        <button id="draw-a" class="zone-a">Draw A</button>
+        <button id="draw-b" class="zone-b">Draw B</button>
+        <button id="compute">Compute</button>
+      </div>
+    </div>
+    <div class="row">
+      <input id="goto" placeholder="MGRS, e.g. 32T LR 34200 77664">
+      <button id="go">Go</button>
+    </div>
+    <div class="row">
+      <button id="clear">Clear</button>
+      <span id="cursor"></span>
+    </div>
+    <p id="status"></p>
+  </div>
+  <script src="vendor/leaflet/leaflet.js"></script>
+  <script type="module" src="js/main.js"></script>
+</body>
+</html>

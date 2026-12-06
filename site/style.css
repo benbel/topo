@@ -1,0 +1,83 @@
+html,
+body,
+#map {
+  height: 100%;
+  margin: 0;
+  }
+
+body {
+  font: 13px system-ui, sans-serif;
+  }
+
+#panel {
+  position: absolute;
+  top: 10px;
+  left: 10px;
+  z-index: 1000;
+  width: 270px;
+  padding: 10px;
+  background: rgba(255, 255, 255, 0.95);
+  border-radius: 6px;
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.3);
+  }
+
+#panel fieldset {
+  border: none;
+  margin: 0 0 6px;
+  padding: 0;
+  }
+
+#panel label {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin: 3px 0;
+  }
+
+#panel fieldset label,
+#panel label.check {
+  justify-content: flex-start;
+  gap: 6px;
+  }
+
+#panel input[type="number"] {
+  width: 70px;
+  }
+
+#panel .row {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+  margin-top: 6px;
+  }
+
+#goto {
+  flex: 1;
+  min-width: 0;
+  }
+
+#cursor {
+  color: #555;
+  font-family: ui-monospace, monospace;
+  }
+
+#status {
+  margin: 8px 0 0;
+  white-space: pre-line;
+  }
+
+.zone-a {
+  color: #1d4ed8;
+  }
+
+.zone-b {
+  color: #7e22ce;
+  }
+
+.viewshed {
+  image-rendering: pixelated;
+  }
+
+.leaflet-container.drawing {
+  cursor: crosshair;
+  }
