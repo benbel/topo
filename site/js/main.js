@@ -60,7 +60,8 @@ L.control.zoom({ position: "bottomright" }).addTo(map)
 L.control.scale({ position: "bottomleft", imperial: false }).addTo(map)
 
 const state = {
-  busy: false,
+  run: 0,
+  worker: null,
   drawing: null,
   stroke: null,
   zones: { a: [], b: [] },
@@ -74,7 +75,24 @@ const formatArea = (squareMetres) => (
   : (squareMetres / 10000).toFixed(1) + " ha"
   )
 
-const loadingProgress = (done, total) => setStatus("Loading elevation " + done + " / " + total + "…")
+const current = (run) => run === state.run
+
+const startRun = () => {
+  state.run += 1
+  if (state.worker !== null) {
+    state.worker.terminate()
+    state.worker = null
+    }
+  return state.run
+  }
+
+const statusFor = (run) => (text) => {
+  if (current(run)) {
+    setStatus(text)
+    }
+  }
+
+const loadingProgress = (run) => (done, total) => statusFor(run)("Loading elevation " + done + " / " + total + "…")
 
 const percent = (part, whole) => (100 * part / whole).toFixed(1) + "%"
 
@@ -91,6 +109,7 @@ const showImage = (image) => {
 
 const runJob = (job, onProgress) => new Promise((resolve, reject) => {
   const worker = new Worker("js/worker.js", { type: "module" })
+  state.worker = worker
   worker.addEventListener("message", (event) => {
     if (event.data.kind === "progress") {
       onProgress(event.data)
@@ -116,7 +135,7 @@ const sceneOf = (grid, elevation, targetBase, targetOffset, radius) => ({
   targetOffset,
   })
 
-const computePoint = async (latLng) => {
+const computePoint = async (run, latLng) => {
   const settings = readSettings()
   const sees = currentMode() === "sees"
   const center = toLambert(latLng)
@@ -126,7 +145,10 @@ const computePoint = async (latLng) => {
   L.marker(latLng).addTo(state.results)
   L.circle(latLng, { radius: settings.radius, color: "#333", weight: 1, fill: false }).addTo(state.results)
   setStatus("Loading elevation…")
-  const elevation = await loadElevation(grid, settings.surface, loadingProgress)
+  const elevation = await loadElevation(grid, settings.surface, loadingProgress(run))
+  if (!current(run)) {
+    return
+    }
   const cell = cellOf(grid, center)
   const index = cell.row * grid.width + cell.col
   const scene = (
@@ -142,6 +164,9 @@ const computePoint = async (latLng) => {
   setStatus("Computing…")
   const color = sees ? colors.sees : colors.seen
   const result = await runJob({ kind: "viewshed", scene, origin, grid, color, mask: null }, () => null)
+  if (!current(run)) {
+    return
+    }
   showImage(result.image)
   setStatus([
     toMgrs(latLng) + " — ground " + elevation.ground[index].toFixed(0) + " m",
@@ -187,7 +212,7 @@ const showCandidates = (candidates, counts, spacing, cellArea, total) => {
     })
   }
 
-const computeBest = async () => {
+const computeBest = async (run) => {
   const settings = readSettings()
   if (state.zones.a.length < 3 || state.zones.b.length < 3) {
     setStatus("Draw zones A and B first.")
@@ -212,7 +237,10 @@ const computeBest = async () => {
     }
   state.results.clearLayers()
   setStatus("Loading elevation…")
-  const elevation = await loadElevation(grid, settings.surface, loadingProgress)
+  const elevation = await loadElevation(grid, settings.surface, loadingProgress(run))
+  if (!current(run)) {
+    return
+    }
   const scene = sceneOf(grid, elevation, elevation.top, settings.target, Infinity)
   const origins = candidates.map((candidate) => ({
     col: candidate.cell.col,
@@ -221,8 +249,11 @@ const computeBest = async () => {
     }))
   const result = await runJob(
     { kind: "best", scene, mask, rect: rectOf(grid, boundsOf(zoneA)), candidates: origins },
-    (progress) => setStatus("Computing " + progress.done + " / " + progress.total + "…"),
+    (progress) => statusFor(run)("Computing " + progress.done + " / " + progress.total + "…"),
     )
+  if (!current(run)) {
+    return
+    }
   const cellArea = settings.zoneCell ** 2
   showCandidates(candidates, result.counts, spacing, cellArea, total)
   const bestIndex = result.counts.indexOf(Math.max(...result.counts))
@@ -231,6 +262,9 @@ const computeBest = async () => {
     { kind: "viewshed", scene, origin: origins[bestIndex], grid, color: colors.best, mask },
     () => null,
     )
+  if (!current(run)) {
+    return
+    }
   showImage(view.image)
   const summary = [
     "Best: " + toMgrs(bestLatLng),
@@ -240,19 +274,13 @@ const computeBest = async () => {
   setStatus([...summary, candidates.length + " candidates tested"].join("\n"))
   }
 
-const guarded = (action) => async (...args) => {
-  if (state.busy) {
-    return
-    }
-  state.busy = true
+const exclusive = (action) => async (...args) => {
+  const run = startRun()
   try {
-    await action(...args)
+    await action(run, ...args)
     }
   catch (error) {
-    setStatus("Error: " + error.message)
-    }
-  finally {
-    state.busy = false
+    statusFor(run)("Error: " + error.message)
     }
   }
 
@@ -302,8 +330,8 @@ const finishDrawing = () => {
     )
   }
 
-const computePointGuarded = guarded(computePoint)
-const computeBestGuarded = guarded(computeBest)
+const computePointNow = exclusive(computePoint)
+const computeBestNow = exclusive(computeBest)
 
 map.on("click", (event) => {
   if (state.drawing !== null) {
@@ -311,7 +339,7 @@ map.on("click", (event) => {
     return
     }
   if (currentMode() !== "best") {
-    computePointGuarded(event.latlng)
+    computePointNow(event.latlng)
     }
   })
 
@@ -347,6 +375,7 @@ map.on("mouseup", () => {
   })
 
 const clearAll = () => {
+  startRun()
   stopDrawing()
   state.results.clearLayers()
   state.zones = { a: [], b: [] }
@@ -366,11 +395,12 @@ const goTo = () => {
     L.marker(latLng).addTo(state.results)
     return
     }
-  computePointGuarded(latLng)
+  computePointNow(latLng)
   }
 
 document.querySelectorAll("input[name=mode]").forEach((input) => input.addEventListener("change", () => {
   const best = currentMode() === "best"
+  startRun()
   stopDrawing()
   element("point-settings").hidden = best
   element("zone-settings").hidden = !best
@@ -379,7 +409,7 @@ document.querySelectorAll("input[name=mode]").forEach((input) => input.addEventL
 
 element("draw-a").addEventListener("click", () => startDrawing("a"))
 element("draw-b").addEventListener("click", () => startDrawing("b"))
-element("compute").addEventListener("click", () => computeBestGuarded())
+element("compute").addEventListener("click", () => computeBestNow())
 element("clear").addEventListener("click", clearAll)
 element("go").addEventListener("click", goTo)
 element("goto").addEventListener("keydown", (event) => {
