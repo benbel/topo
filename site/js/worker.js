@@ -5,8 +5,9 @@ import { reproject } from "./render.js"
 const runCoverage = (job) => {
   const result = coverage(job.scene, job.origins)
   const area = job.area === null ? withinReach(job.scene, job.origins) : job.area
-  const classes = classify(result, area, job.colouring)
-  const totals = summarize(result, area, job.origins.length)
+  const low = job.low === null ? null : coverage(job.low.scene, job.low.origins)
+  const classes = classify(result, area, job.colouring, low)
+  const totals = summarize(result, area, job.origins.length, low)
   const image = reproject(job.grid, classes, job.palette)
   postMessage({ kind: "done", totals, image }, [image.pixels.buffer])
   }

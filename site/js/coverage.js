@@ -51,25 +51,27 @@ const visibleClass = {
   plain: () => visible,
   distance: (count, nearest) => visible + bandOf(nearest),
   count: (count) => visible + Math.min(count, 4) - 1,
+  layers: (count, nearest, lowCount) => (lowCount > 0 ? visible + 1 : visible),
   }
 
-export const classify = (result, area, colouring) => result.count.map((count, index) => {
+export const classify = (result, area, colouring, low) => result.count.map((count, index) => {
   if (area[index] === 0) {
     return 0
     }
   if (count === 0) {
     return hidden
     }
-  return visibleClass[colouring](count, result.nearest[index])
+  return visibleClass[colouring](count, result.nearest[index], low === null ? 0 : low.count[index])
   })
 
-export const summarize = (result, area, pointCount) => {
-  const totals = { area: 0, seen: 0, seenByAll: 0 }
+export const summarize = (result, area, pointCount, low) => {
+  const totals = { area: 0, seen: 0, seenByAll: 0, lowSeen: 0 }
   area.forEach((inside, index) => {
     if (inside === 1) {
       totals.area += 1
       totals.seen += result.count[index] > 0 ? 1 : 0
       totals.seenByAll += result.count[index] >= pointCount ? 1 : 0
+      totals.lowSeen += low !== null && low.count[index] > 0 ? 1 : 0
       }
     })
   return totals

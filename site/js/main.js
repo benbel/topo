@@ -33,6 +33,8 @@ const distanceColours = [
   [59, 82, 139, 170],
   [68, 1, 84, 170],
   ]
+const groundColour = [0, 110, 45, 180]
+const targetOnlyColour = [140, 215, 125, 160]
 const countColours = [
   [161, 217, 155, 170],
   [65, 171, 93, 170],
@@ -149,7 +151,16 @@ const bandLabels = distanceBands.map((limit, index) => (
 
 const countLabels = ["1 point", "2 points", "3 points", "4+ points"]
 
-const paletteFor = (colouring, plain) => {
+const paletteFor = (colouring, plain, targetHeight) => {
+  if (colouring === "layers") {
+    return {
+      palette: [transparent, hiddenColour, targetOnlyColour, groundColour],
+      legend: [
+        { colour: groundColour, label: "at ground level" },
+        { colour: targetOnlyColour, label: "only at " + targetHeight + " m" },
+        ],
+      }
+    }
   if (colouring === "distance") {
     return {
       palette: [transparent, hiddenColour, ...distanceColours],
@@ -242,10 +253,17 @@ const computePoints = async (run) => {
     row: cell.row,
     z: sees ? elevation.ground[indexOf(grid, cell)] + settings.observer : elevation.top[indexOf(grid, cell)] + settings.target,
     }))
-  const colours = paletteFor(settings.colouring, sees ? plainColours.sees : plainColours.seen)
+  const colours = paletteFor(settings.colouring, sees ? plainColours.sees : plainColours.seen, settings.target)
+  const low = (
+    settings.colouring !== "layers"
+    ? null
+    : sees
+      ? { scene: { ...scene, targetOffset: 0 }, origins }
+      : { scene, origins: origins.map((origin) => ({ ...origin, z: origin.z - settings.target })) }
+    )
   setStatus("Computing…")
   const result = await runJob(
-    { kind: "coverage", scene, origins, grid, area: null, colouring: settings.colouring, palette: colours.palette },
+    { kind: "coverage", scene, origins, grid, area: null, colouring: settings.colouring, palette: colours.palette, low },
     () => null,
     )
   if (!current(run)) {
@@ -257,10 +275,15 @@ const computePoints = async (run) => {
   const last = cells[cells.length - 1]
   const lines = [
     toMgrs(state.points[state.points.length - 1]) + " — ground " + elevation.ground[indexOf(grid, last)].toFixed(0) + " m",
-    (sees ? "Visible: " : "Seen from: ") + formatArea(result.totals.seen * cellArea) + " (" + percent(result.totals.seen, result.totals.area) + " of the area)",
+    (settings.colouring === "layers" ? "At " + settings.target + " m: " : sees ? "Visible: " : "Seen from: ") + formatArea(result.totals.seen * cellArea) + " (" + percent(result.totals.seen, result.totals.area) + " of the area)",
     ]
+  const layered = (
+    settings.colouring === "layers"
+    ? ["At ground level: " + formatArea(result.totals.lowSeen * cellArea)]
+    : []
+    )
   const several = state.points.length > 1 ? ["By all " + state.points.length + " points: " + formatArea(result.totals.seenByAll * cellArea)] : []
-  setStatus([...lines, ...several].join("\n"))
+  setStatus([...lines, ...layered, ...several].join("\n"))
   }
 
 const segmentsOf = (samples) => {
@@ -421,7 +444,7 @@ const scoreCandidates = async (run, context, candidates, label) => {
   }
 
 const showView = async (run, context, candidate) => {
-  const colours = paletteFor("plain", plainColours.best)
+  const colours = paletteFor("plain", plainColours.best, 0)
   const result = await runJob(
     {
       kind: "coverage",
@@ -431,6 +454,7 @@ const showView = async (run, context, candidate) => {
       area: context.mask,
       colouring: "plain",
       palette: colours.palette,
+      low: null,
       },
     () => null,
     )
